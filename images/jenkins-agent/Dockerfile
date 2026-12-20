@@ -39,4 +39,19 @@ RUN set -eux; \
 	apt-get update && apt-get install -y helm; \
 	helm version
 
+# Setup kubectl
+RUN set -eux; \
+	KUBECTL_REPO_VERSION="v1.35"; \
+	install -m 0755 -d /etc/apt/keyrings; \
+	curl -fsSL "https://pkgs.k8s.io/core:/stable:/${KUBECTL_REPO_VERSION}/deb/Release.key" | gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg; \
+	chmod 0644 /etc/apt/keyrings/kubernetes-apt-keyring.gpg; \
+	printf '%s\n' \
+		'Types: deb' \
+		"URIs: https://pkgs.k8s.io/core:/stable:/${KUBECTL_REPO_VERSION}/deb/" \
+		'Suites: /' \
+		'Signed-By: /etc/apt/keyrings/kubernetes-apt-keyring.gpg' \
+		> /etc/apt/sources.list.d/kubernetes.sources; \
+	apt-get update && apt-get install -y kubectl; \
+	kubectl version --client
+
 USER jenkins

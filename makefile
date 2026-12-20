@@ -3,6 +3,8 @@ create-cluster:
 
 	kubectl apply -f ./manifests/cluster/namespaces.yaml
 
+	make build-load-jenkins-agent
+
 	make install-jenkins
 
 	make deploy-gitlab-infra-dependencies NAMESPACE=my-gitlab
