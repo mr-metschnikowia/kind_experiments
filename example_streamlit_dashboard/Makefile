@@ -64,8 +64,6 @@ kind_upgrade:
 	echo 'access the streamlit dashboard at http://localhost:32517/showback-report/'
 
 push-dockerhub:
-	docker build -t levgorbunov1/$(DASHBOARD):latest .
-	docker login
 	docker buildx build \
 		--platform linux/amd64 \
 		--build-arg DASHBOARD=$(DASHBOARD) \
@@ -73,15 +71,13 @@ push-dockerhub:
 		--push .
 
 helm-install-dockerhub:
-	helm install coat-mvp-dashboards \
+	kubectl apply -f ./manifests/sa.yaml
+
+	echo 'deploying application from Helm'
+	helm upgrade --install coat-mvp-dashboards \
         helm/coat-mvp-dashboards \
         --namespace my-web-application \
 		--create-namespace \
-        --values=helm/coat-mvp-dashboards/values-dev.yaml \
+        --values=./helm/coat-mvp-dashboards/values-dev.yaml \
 		--set app.deployment.dashboards.showback_report.image.repository=levgorbunov1/showback_report \
         --set app.deployment.dashboards.showback_report.image.tag=latest
-
-install_app_dockerhub:
-	make push-dockerhub DASHBOARD=showback_report
-
-	make helm-install-dockerhub

@@ -1,9 +1,15 @@
+def dockerConfig
+
 pipeline {
     agent any
 
     options {
         disableConcurrentBuilds()
         skipDefaultCheckout()
+    }
+
+    parameters {
+        booleanParam(name: 'PUSH_DOCKERHUB', defaultValue: false, description: 'Build and push the dashboard image to Docker Hub')
     }
 
     stages {
@@ -13,9 +19,54 @@ pipeline {
             }
         }
 
+        stage('Docker Hub authentication') {
+            when {
+                expression { params.PUSH_DOCKERHUB }
+            }
+            steps {
+                script {
+                    dockerConfig = "${pwd(tmp: true)}/docker-config"
+                    env.DOCKER_CONFIG = dockerConfig
+                }
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub',
+                    usernameVariable: 'DOCKERHUB_USERNAME',
+                    passwordVariable: 'DOCKERHUB_PASSWORD'
+                )]) {
+                    sh '''
+                        set +x
+                        printf '%s\\n' "$DOCKERHUB_PASSWORD" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+                    '''
+                }
+            }
+        }
+
+        stage('Push to Docker Hub') {
+            when {
+                expression { params.PUSH_DOCKERHUB }
+            }
+            steps {
+                sh 'make push-dockerhub DASHBOARD=showback_report'
+            }
+        }
+
         stage('Install on kind') {
             steps {
-                sh 'make install_app_dockerhub'
+                sh 'make helm-install-dockerhub'
+            }
+        }
+    }
+
+    post {
+        always {
+            script {
+                stage('Cleanup Docker config') {
+                    if (dockerConfig) {
+                        dir(dockerConfig) {
+                            deleteDir()
+                        }
+                    }
+                }
             }
         }
     }
