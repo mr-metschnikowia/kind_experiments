@@ -7,6 +7,8 @@ create-cluster:
 
 	make install-jenkins
 
+	make deploy-jenkins-agent-rbac
+
 	make deploy-gitlab-infra-dependencies NAMESPACE=my-gitlab
 
 	make install-gitlab-helm
@@ -99,3 +101,8 @@ doccker-run-dind-sidecar:
 	docker run -d --name sidecar --privileged \
 		--network container:jenkins-agent \
 		--mount type=volume,src=certs,dst=/certs/client docker:dind
+
+deploy-jenkins-agent-rbac:
+	kubectl apply -f manifests/jenkins/agent-rbac.yaml
+
+	make upgrade-jenkins

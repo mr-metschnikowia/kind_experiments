@@ -1021,7 +1021,7 @@ agent:
 
   # -- Override the default service account
   # @default -- `serviceAccountAgent.name` if `agent.useDefaultServiceAccount` is `true`
-  serviceAccount:
+  serviceAccount: "my-jenkins-agent"
 
   # For connecting to the Jenkins controller
   # -- Overrides the Kubernetes Jenkins URL
